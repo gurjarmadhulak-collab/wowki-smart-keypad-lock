@@ -1,25 +1,11 @@
 # wowki-smart-keypad-lock
 this is create by madhulak
+and update some think like 5 sec to 10 sec and 3 attemps
 #include <Keypad.h>
-#include <Wire.h>
 #include <LiquidCrystal_I2C.h>
-#include <Servo.h>
 
-// LCD
+// LCD setup
 LiquidCrystal_I2C lcd(0x27, 16, 2);
-
-// Servo
-Servo lockServo;
-
-// Pins
-const int servoPin = 10;
-const int greenLED = 11;
-const int redLED = 12;
-const int buzzer = 13;
-
-// Password
-String password = "1234";
-String enteredPassword = "";
 
 // Keypad setup
 const byte ROWS = 4;
@@ -32,123 +18,166 @@ char keys[ROWS][COLS] = {
   {'*','0','#','D'}
 };
 
-byte rowPins[ROWS] = {2, 3, 4, 5};
-byte colPins[COLS] = {6, 7, 8, 9};
+byte rowPins[ROWS] = {9, 8, 7, 6};
+byte colPins[COLS] = {5, 4, 3, 2};
 
 Keypad keypad = Keypad(
-  makeKeymap(keys),
-  rowPins,
-  colPins,
-  ROWS,
-  COLS
+  makeKeymap(keys), rowPins, colPins, ROWS, COLS
 );
 
-void setup() {
-  Serial.begin(9600);
+// Password
+String correctPIN = "1234";
+String enteredPIN = "";
 
+// Four states
+enum LockState {
+  LOCKED,
+  ENTERING,
+  UNLOCKED,
+  LOCKOUT
+};
+
+LockState currentState = LOCKED;
+
+// Timers
+unsigned long stateStart = 0;
+const unsigned long UNLOCK_TIME = 10000;
+const unsigned long LOCKOUT_TIME = 30000;
+
+// Attempts
+int wrongAttempts = 0;
+const int MAX_ATTEMPTS = 3;
+
+// LED pins
+const int greenLED = 10;
+const int redLED = 11;
+
+void setup() {
   pinMode(greenLED, OUTPUT);
   pinMode(redLED, OUTPUT);
-  pinMode(buzzer, OUTPUT);
-
-  lockServo.attach(servoPin);
-  lockServo.write(0);  // Locked position
 
   lcd.init();
   lcd.backlight();
 
-  lcd.setCursor(0, 0);
-  lcd.print(" SMART DOOR LOCK");
-  lcd.setCursor(0, 1);
-  lcd.print("Enter Password");
-
-  digitalWrite(greenLED, LOW);
-  digitalWrite(redLED, LOW);
+  showLocked();
 }
 
 void loop() {
   char key = keypad.getKey();
 
-  if (key) {
+  switch (currentState) {
 
-    // Clear password
-    if (key == '*') {
-      enteredPassword = "";
+    case LOCKED:
+      if (key) {
+        currentState = ENTERING;
+        enteredPIN = "";
+        lcd.clear();
+        lcd.print("Enter PIN:");
+        lcd.setCursor(0, 1);
+        lcd.print("PIN: ");
+        processKey(key);
+      }
+      break;
+
+    case ENTERING:
+      if (key) {
+        processKey(key);
+      }
+      break;
+
+    case UNLOCKED:
+      if (millis() - stateStart >= UNLOCK_TIME) {
+        currentState = LOCKED;
+        showLocked();
+      }
+      break;
+
+    case LOCKOUT:
+      if (millis() - stateStart >= LOCKOUT_TIME) {
+        wrongAttempts = 0;
+        currentState = LOCKED;
+        showLocked();
+      }
+      break;
+  }
+}
+
+void processKey(char key) {
+
+  if (key == '*') {
+    enteredPIN = "";
+    lcd.setCursor(0, 1);
+    lcd.print("PIN:             ");
+    lcd.setCursor(5, 1);
+    return;
+  }
+
+  if (key == '#') {
+    checkPIN();
+    return;
+  }
+
+  if (enteredPIN.length() < 4) {
+    enteredPIN += key;
+    lcd.print("*");
+  }
+}
+
+void checkPIN() {
+
+  if (enteredPIN == correctPIN) {
+
+    wrongAttempts = 0;
+    currentState = UNLOCKED;
+    stateStart = millis();
+
+    digitalWrite(greenLED, HIGH);
+    digitalWrite(redLED, LOW);
+
+    lcd.clear();
+    lcd.print("Access Granted");
+    lcd.setCursor(0, 1);
+    lcd.print("Unlocked 10 sec");
+
+  } else {
+
+    wrongAttempts++;
+
+    lcd.clear();
+    lcd.print("Wrong PIN!");
+    lcd.setCursor(0, 1);
+    lcd.print("Attempts: ");
+    lcd.print(wrongAttempts);
+
+    enteredPIN = "";
+
+    if (wrongAttempts >= MAX_ATTEMPTS) {
+      currentState = LOCKOUT;
+      stateStart = millis();
+
+      digitalWrite(redLED, HIGH);
+      digitalWrite(greenLED, LOW);
+
       lcd.clear();
-      lcd.print("Password Cleared");
-      delay(800);
-      showScreen();
-    }
-
-    // Check password
-    else if (key == '#') {
-
-      if (enteredPassword == password) {
-        unlockDoor();
-      }
-      else {
-        wrongPassword();
-      }
-
-      enteredPassword = "";
-      delay(1500);
-      showScreen();
-    }
-
-    // Enter digits
-    else if (key >= '0' && key <= '9') {
-
-      if (enteredPassword.length() < 8) {
-        enteredPassword += key;
-
-        lcd.setCursor(0, 1);
-        lcd.print("                ");
-        lcd.setCursor(0, 1);
-
-        for (int i = 0; i < enteredPassword.length(); i++) {
-          lcd.print("*");
-        }
-      }
+      lcd.print("LOCKOUT!");
+      lcd.setCursor(0, 1);
+      lcd.print("Wait 30 seconds");
+    } else {
+      delay(1000);
+      currentState = LOCKED;
+      showLocked();
     }
   }
 }
 
-void unlockDoor() {
-  lcd.clear();
-  lcd.print("Access Granted");
-  lcd.setCursor(0, 1);
-  lcd.print("Door Unlocked");
-
-  digitalWrite(greenLED, HIGH);
-  digitalWrite(redLED, LOW);
-  tone(buzzer, 1500, 150);
-
-  lockServo.write(90);
-  delay(5000);
-
-  lockServo.write(0);
-
+void showLocked() {
   digitalWrite(greenLED, LOW);
-}
-
-void wrongPassword() {
-  lcd.clear();
-  lcd.print("Access Denied");
-  lcd.setCursor(0, 1);
-  lcd.print("Wrong Password");
-
-  digitalWrite(redLED, HIGH);
-  digitalWrite(greenLED, LOW);
-
-  tone(buzzer, 1000, 500);
-  delay(700);
-
   digitalWrite(redLED, LOW);
-}
 
-void showScreen() {
+  enteredPIN = "";
+
   lcd.clear();
-  lcd.setCursor(0, 0);
-  lcd.print("SMART DOOR LOCK");
+  lcd.print("DOOR LOCKED");
   lcd.setCursor(0, 1);
-  lcd.print("Enter Password:");
+  lcd.print("Enter PIN");
 }
