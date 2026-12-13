@@ -1,0 +1,43 @@
+"C:\Users\Welcome\Downloads\video.mp4"
+Final Week – Testing and Verification
+
+Smart Keypad Door Lock – Test Checklist
+
+No.| Test Scenario| Input / Action| Expected Result| Result
+1| Correct PIN| Enter 1234 + #| Door unlocks| Pending
+2| Wrong PIN| Enter 1111 + #| Access denied| Pending
+3| PIN masking| Enter four digits| LCD displays ****| Pending
+4| Auto-lock| Wait 10 seconds after unlocking| Door locks automatically| Pending
+5| Wrong attempt counter| Enter wrong PIN 3 times| Lockout activates| Pending
+6| Lockout timer| Wait 30 seconds| System returns to locked state| Pending
+7| Old PIN verification| Press A and enter correct old PIN| New PIN entry starts| Pending
+8| Incorrect old PIN| Enter incorrect old PIN| PIN change rejected| Pending
+9| New PIN confirmation| Enter and confirm matching new PIN| PIN changes successfully| Pending
+10| EEPROM persistence| Restart simulation and enter new PIN| Previously saved PIN works| Pending
+
+Important: Change each Pending result to PASS or FAIL only after actually running that test.
+
+Testing Summary
+
+Total Test Cases: 10
+
+Passed: To be updated after testing
+
+Failed: To be updated after testing
+
+Demo Video
+
+Project demonstration video: [PASTE YOUR VIDEO LINK HERE]
+
+The demonstration should show:
+
+- Keypad PIN entry
+- PIN masking on LCD
+- Servo unlocking and automatic locking
+- Incorrect PIN and lockout
+- PIN change process
+- EEPROM persistence after restart
+
+Final Verification
+
+All test scenarios must be executed in the Wokwi simulator or on the physical prototype. Results must reflect actual testing.
