@@ -1,7 +1,8 @@
 Final Week – Testing and Verification
 
 Smart Keypad Door Lock – Test Checklist
-
+https://drive.google.com/file/d/1TNZVfc6LiBt2cY5CWalE68gx4DexjtgY/view?usp=drivesdk
+my projrct video link
 No.| Test Scenario| Input / Action| Expected Result| Result
 1| Correct PIN| Enter 1234 + #| Door unlocks| Pending
 2| Wrong PIN| Enter 1111 + #| Access denied| Pending
